@@ -221,8 +221,8 @@ export default function TripMap({
     );
     const line = L.polyline(points, {
       className: 'studio-route-line',
-      weight: 5,
-      opacity: 0.88,
+      weight: 6,
+      opacity: 0.94,
     }).addTo(instance);
     const draw = () => {
       if (!container.current?.clientWidth || !container.current.clientHeight)

@@ -374,3 +374,139 @@ body:has(.edition) :is(.edition, .edition-dialog) .secondary:hover:not(:disabled
 .edition .error button.secondary {
   margin: 4px 0;
 }
+.confirm-dialog {
+  max-width: min(440px, calc(100vw - 32px));
+}
+.confirm-dialog h2 {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.confirm-dialog p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.confirm-dialog .actions {
+  margin-top: 20px;
+}
+.edition-dialog .confirm-danger {
+  background: var(--edition-error);
+  border-color: var(--edition-error);
+  color: var(--edition-card);
+  padding: 12px 20px;
+}
+.edition-dialog .confirm-danger:hover {
+  background: var(--edition-ink);
+  border-color: var(--edition-ink);
+}
+/* Undo sits at the bottom edge so it stays in reach wherever the stop was removed. */
+.undo-toast {
+  position: fixed;
+  z-index: 1100;
+  inset: auto 16px 16px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 8px 8px 16px;
+  background: var(--edition-ink);
+  color: var(--edition-card);
+  border-radius: 5px;
+  box-shadow: 0 6px 18px #302b2840;
+  font-size: 14px;
+}
+.undo-toast span {
+  overflow-wrap: anywhere;
+}
+.undo-toast button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 4px;
+}
+.undo-toast .undo-action {
+  padding: 4px 14px;
+  background: var(--edition-card);
+  color: var(--edition-ink);
+  font-weight: 600;
+}
+.undo-toast .undo-action:hover:not(:disabled) {
+  background: var(--edition-wash);
+}
+.undo-toast .undo-dismiss {
+  width: 40px;
+  padding: 0;
+  background: transparent;
+  color: var(--edition-card);
+  font-size: 20px;
+}
+.undo-toast .undo-dismiss:hover {
+  background: #fffcf722;
+}
+.undo-toast :focus-visible {
+  outline: 3px solid var(--edition-wash);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .undo-toast {
+    animation: undo-rise 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes undo-rise {
+  from {
+    transform: translateY(12px);
+  }
+}
+
+/* Date fields read yyyy/mm/dd in every browser language; the button opens the native calendar. */
+.date-field {
+  position: relative;
+  min-width: 0;
+}
+.date-control {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+}
+.date-control input {
+  margin-top: 0;
+  padding-inline-end: 44px;
+}
+.date-picker-button {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  color: var(--edition-muted, #5f6862);
+  cursor: pointer;
+}
+.date-picker-button:hover {
+  color: var(--edition-ink, var(--ink));
+}
+.date-picker-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.date-native-picker {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

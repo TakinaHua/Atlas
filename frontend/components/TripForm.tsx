@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import DateField from './DateField';
 import DestinationSearch from './DestinationSearch';
 import type { Trip } from '../lib/types';
 
@@ -31,27 +32,19 @@ export default function TripForm({ trip }: { trip?: Trip }) {
         initialLocation={trip?.destinationLocation}
       />
       <div className="form-row">
-        <label>
-          Start date
-          <input
-            name="startDate"
-            type="date"
-            required
-            value={startDate}
-            onChange={(event) => changeStartDate(event.target.value)}
-          />
-        </label>
-        <label>
-          End date
-          <input
-            name="endDate"
-            type="date"
-            required
-            min={startDate || undefined}
-            value={endDate}
-            onChange={(event) => setEndDate(event.target.value)}
-          />
-        </label>
+        <DateField
+          label="Start date"
+          name="startDate"
+          value={startDate}
+          onChange={changeStartDate}
+        />
+        <DateField
+          label="End date"
+          name="endDate"
+          value={endDate}
+          min={startDate || undefined}
+          onChange={setEndDate}
+        />
       </div>
       <p className="muted">
         Up to 60 days. Existing stops must be removed before their dates can be excluded.

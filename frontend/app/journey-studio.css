@@ -293,11 +293,11 @@ body:has(.studio-page) .topbar .secondary {
   background: var(--studio-paper);
   border-color: var(--studio-green);
 }
-.studio-day > header h3,
+.studio-day > header h2,
 .studio-day > header p {
   margin: 0;
 }
-.studio-day > header h3 {
+.studio-day > header h2 {
   grid-row: span 2;
   min-width: 0;
 }
@@ -892,8 +892,13 @@ body:has(.studio-page) .topbar .secondary {
   outline-offset: 2px;
   scale: 1.13;
 }
+/* A paper-colored casing separates the route from the map's own pink and red roads. */
 .studio-route-line {
   stroke: var(--edition-wine);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1.5px var(--studio-white))
+    drop-shadow(0 0 1px var(--studio-white));
 }
 .studio .route-box {
   margin: 0;
@@ -901,8 +906,23 @@ body:has(.studio-page) .topbar .secondary {
   padding: 16px;
   background: var(--edition-card);
 }
-.studio .route-box h3 {
+.studio .route-box h2 {
   font-size: 22px;
+  margin: 0 0 12px;
+}
+.studio .route-box .route-credit {
+  margin-bottom: 0;
+}
+.studio-trip-actions .studio-trip-delete {
+  margin-inline-start: 12px;
+}
+/* An empty day keeps its add button next to the empty message, not at the column foot. */
+.studio-day:not(:has(.studio-stops)) > .studio-day-footer {
+  margin-top: 0;
+  padding-top: 8px;
+}
+.studio-day-strip {
+  display: none;
 }
 
 @media (max-width: 767px) {
@@ -925,17 +945,54 @@ body:has(.studio-page) .topbar .secondary {
   .studio-header p {
     font-size: 13px;
   }
-  .studio-mobile-nav {
+  .studio-mobile-bar {
     position: sticky;
     z-index: 501;
     top: 0;
+    background: var(--edition-paper);
+    border-bottom: 1px solid var(--studio-rule);
+    margin-bottom: 8px;
+  }
+  .studio-mobile-nav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     padding: 4px 0 8px;
-    background: var(--edition-paper);
-    border-bottom: 1px solid var(--studio-rule);
-    margin-bottom: 8px;
+  }
+  .studio-day-strip {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 0 0 8px;
+    scrollbar-width: none;
+  }
+  .studio .studio-day-strip button {
+    flex: none;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 12px;
+    background: var(--edition-card);
+    border: 1px solid var(--studio-rule);
+    color: var(--studio-green);
+    font: 500 16px/1.1 var(--edition-display);
+    white-space: nowrap;
+  }
+  .studio-day-strip span {
+    color: var(--edition-muted);
+    font: 12px/1 var(--studio-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .studio .studio-day-strip button[aria-current] {
+    background: var(--studio-green);
+    border-color: var(--studio-green);
+    color: var(--studio-white);
+  }
+  .studio .studio-day-strip button[aria-current] span {
+    color: inherit;
+  }
+  .studio .studio-day-strip button:not([aria-current]):hover {
+    background: var(--studio-green-soft);
   }
   .studio-workspace {
     display: flex;
@@ -963,11 +1020,23 @@ body:has(.studio-page) .topbar .secondary {
     text-align: left;
     text-decoration: underline;
   }
+  /* Columns grow with the page so the thumb scrolls one surface, not a list inside it. */
   .studio-board {
     --studio-day-gap: 12px;
-    height: clamp(514px, calc(68dvh + 94px), 694px);
+    height: auto;
+    min-height: 320px;
+    align-items: start;
     padding: 8px;
     scroll-padding-inline: 8px;
+  }
+  .studio-day {
+    content-visibility: visible;
+  }
+  .studio-stops {
+    overflow-y: visible;
+  }
+  .studio-day-footer {
+    margin-top: 0;
   }
   .studio-map-surface {
     --studio-map-height: clamp(406px, calc(50dvh + 94px), 614px);

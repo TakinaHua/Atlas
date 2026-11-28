@@ -339,6 +339,15 @@ main.dashboard:has(.home-stage) {
     top: 40%;
     left: 6%;
   }
+  /* On a phone the headline crosses the bright middle of the photo, so the scrim covers it. */
+  .travel-cover::before {
+    background:
+      linear-gradient(90deg, rgba(20, 19, 15, 0.74), rgba(20, 19, 15, 0.42)),
+      linear-gradient(0deg, rgba(26, 24, 21, 0.45), transparent 30%);
+  }
+  .dashboard .cover-copy h1 {
+    text-shadow: 0 1px 12px rgba(20, 19, 15, 0.45);
+  }
   .cover-image {
     object-position: 62% center;
   }

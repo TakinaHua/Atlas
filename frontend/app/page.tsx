@@ -10,6 +10,7 @@ import { coastalSample, walkingSample } from '../lib/sample-trips';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DestinationPhoto from '../components/DestinationPhoto';
 import EditorDialog from '../components/EditorDialog';
+import ConfirmDialog from '../components/ConfirmDialog';
 import TripForm from '../components/TripForm';
 import PlaceForm from '../components/PlaceForm';
 import { displayDate } from '../lib/display-date';
@@ -46,6 +47,16 @@ export default function Home() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [hasLocalTrips, setHasLocalTrips] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Trip | null>(null);
+  const [undo, setUndo] = useState<{
+    tripId: string;
+    place: Place;
+    source: string | null;
+    index: number;
+  } | null>(null);
+  const restored = useRef(false);
+  const tripsRef = useRef(trips);
+  tripsRef.current = trips;
   // Invalidating the generation prevents a late route response from painting another day.
   const routeGeneration = useRef(0);
   const isSample = sampleTrip !== null && sampleTrip.id === tripId;
@@ -113,6 +124,49 @@ export default function Home() {
     }
     void load();
   }, [refresh]);
+
+  // The address records the open saved trip and day, so reloads and Back return there.
+  useEffect(() => {
+    if (!restored.current) return;
+    const id = trip && !isSample ? trip.id : null;
+    const current = new URLSearchParams(location.search).get('trip');
+    if (id === null) {
+      if (current !== null) history.pushState(null, '', location.pathname);
+      return;
+    }
+    const next = `?trip=${encodeURIComponent(id)}&day=${date}`;
+    if (location.search === next) return;
+    if (current === id) history.replaceState(null, '', next);
+    else history.pushState(null, '', next);
+  }, [trip?.id, isSample, date]);
+
+  useEffect(() => {
+    if (!tripsLoaded || restored.current) return;
+    restored.current = true;
+    if (!restoreFromAddress() && trips.length > 0) setBoardOpen(true);
+    function onPop() {
+      if (!restoreFromAddress()) {
+        clearRoute();
+        setTripId(null);
+        setBoardOpen(true);
+      }
+    }
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, [tripsLoaded]);
+
+  function restoreFromAddress() {
+    const params = new URLSearchParams(location.search);
+    const found = tripsRef.current.find((item) => item.id === params.get('trip'));
+    if (!found) {
+      if (params.has('trip')) history.replaceState(null, '', location.pathname);
+      return false;
+    }
+    openTrip(found);
+    const day = params.get('day');
+    if (day && found.days.some((item) => item.date === day)) setDate(day);
+    return true;
+  }
 
   function clearRoute() {
     routeGeneration.current += 1;
@@ -195,6 +249,7 @@ export default function Home() {
     setBusy(true);
     setError('');
     setNotice('');
+    setUndo(null);
     try {
       await action();
     } catch (error) {
@@ -330,6 +385,9 @@ export default function Home() {
       )
     )
       throw new Error('This place is already on that day.');
+    const sourcePlaces =
+      source === null ? saved : trip.days.find((item) => item.date === source)?.places;
+    const removedIndex = sourcePlaces?.findIndex((item) => item.id === place.id) ?? -1;
     await saveTrip({
       ...trip,
       savedPlaces:
@@ -350,6 +408,35 @@ export default function Home() {
           ? `${place.name} saved for later.`
           : `${place.name} moved to ${displayDate(target)}.`,
       );
+    if (target === undefined && removedIndex >= 0)
+      setUndo({ tripId: trip.id, place, source, index: removedIndex });
+  }
+
+  /** Puts a removed stop back where it was, using the trip as it is now. */
+  async function undoRemove(removed: NonNullable<typeof undo>) {
+    if (!trip || trip.id !== removed.tripId) return;
+    const { place, source, index } = removed;
+    const restore = (places: Place[]) => {
+      if (places.some((item) => item.id === place.id)) return places;
+      const next = [...places];
+      next.splice(Math.min(index, next.length), 0, place);
+      return next;
+    };
+    if (source === null) {
+      await saveTrip({ ...trip, savedPlaces: restore(trip.savedPlaces ?? []) });
+    } else {
+      if (!trip.days.some((item) => item.date === source))
+        throw new Error('That day is no longer part of the trip.');
+      await saveTrip({
+        ...trip,
+        days: trip.days.map((item) =>
+          item.date === source ? { ...item, places: restore(item.places) } : item,
+        ),
+      });
+      setDate(source);
+    }
+    setSelectedId(place.id);
+    setNotice(`${place.name} is back.`);
   }
 
   async function importTrips(raw: string) {
@@ -366,7 +453,6 @@ export default function Home() {
   }
 
   function deleteTrip(target: Trip) {
-    if (!window.confirm(`Delete “${target.name}” and all its destinations?`)) return;
     void run(async () => {
       await api(`/trips/${encodeURIComponent(target.id)}`, 'DELETE', {
         revision: target.revision,
@@ -526,7 +612,7 @@ export default function Home() {
                         <button
                           className="print-delete"
                           disabled={busy}
-                          onClick={() => deleteTrip(item)}
+                          onClick={() => setPendingDelete(item)}
                           aria-label={'Delete ' + item.name}
                         >
                           Delete
@@ -675,7 +761,7 @@ export default function Home() {
               })
             }
             editTrip={() => setEditor({ kind: 'trip', trip })}
-            deleteTrip={() => deleteTrip(trip)}
+            deleteTrip={() => setPendingDelete(trip)}
             saveSample={() =>
               void run(async () => {
                 const saved = await api<Trip>('/trips', 'POST', trip);
@@ -708,7 +794,7 @@ export default function Home() {
                 ? 'Edit place'
                 : editor.date === null
                   ? 'Save a place for later'
-                  : 'Add a place'
+                  : `Add a place to Day ${(trip?.days.findIndex((item) => item.date === editor.date) ?? 0) + 1} · ${displayDate(editor.date)}`
           }
           onClose={() => setEditor(null)}
           onSave={saveEditor}
@@ -719,6 +805,51 @@ export default function Home() {
             <PlaceForm place={editor.place} location={trip?.destinationLocation} />
           )}
         </EditorDialog>
+      )}
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`Delete “${pendingDelete.name}”?`}
+          confirmLabel="Delete trip"
+          onClose={() => setPendingDelete(null)}
+          onConfirm={() => deleteTrip(pendingDelete)}
+        >
+          <p>
+            {(() => {
+              const stops = pendingDelete.days.reduce(
+                (count, item) => count + item.places.length,
+                0,
+              );
+              const savedCount = pendingDelete.savedPlaces?.length ?? 0;
+              const days = pendingDelete.days.length;
+              return `This removes ${days} ${days === 1 ? 'day' : 'days'}, ${stops} planned ${stops === 1 ? 'stop' : 'stops'}${savedCount ? ` and ${savedCount} saved ${savedCount === 1 ? 'place' : 'places'}` : ''}. It can’t be undone.`;
+            })()}
+          </p>
+          <p className="muted">To keep a copy, export your trips from My trips first.</p>
+        </ConfirmDialog>
+      )}
+      {undo && trip?.id === undo.tripId && (
+        <div className="undo-toast" role="status">
+          <span>{undo.place.name} removed.</span>
+          <button
+            type="button"
+            className="undo-action"
+            disabled={busy}
+            onClick={() => {
+              const removed = undo;
+              void run(() => undoRemove(removed));
+            }}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="undo-dismiss"
+            aria-label="Dismiss"
+            onClick={() => setUndo(null)}
+          >
+            ×
+          </button>
+        </div>
       )}
     </>
   );
