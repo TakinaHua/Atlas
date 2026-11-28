@@ -453,9 +453,7 @@ export default memo(function JourneyCard({
               type="button"
               className="studio-danger"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(`Remove ${place.name}?`)) action(source, place);
-              }}
+              onClick={() => action(source, place)}
             >
               Remove
             </button>

@@ -374,3 +374,86 @@ body:has(.edition) :is(.edition, .edition-dialog) .secondary:hover:not(:disabled
 .edition .error button.secondary {
   margin: 4px 0;
 }
+.confirm-dialog {
+  max-width: min(440px, calc(100vw - 32px));
+}
+.confirm-dialog h2 {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.confirm-dialog p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.confirm-dialog .actions {
+  margin-top: 20px;
+}
+.edition-dialog .confirm-danger {
+  background: var(--edition-error);
+  border-color: var(--edition-error);
+  color: var(--edition-card);
+  padding: 12px 20px;
+}
+.edition-dialog .confirm-danger:hover {
+  background: var(--edition-ink);
+  border-color: var(--edition-ink);
+}
+/* Undo sits at the bottom edge so it stays in reach wherever the stop was removed. */
+.undo-toast {
+  position: fixed;
+  z-index: 1100;
+  inset: auto 16px 16px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 8px 8px 16px;
+  background: var(--edition-ink);
+  color: var(--edition-card);
+  border-radius: 5px;
+  box-shadow: 0 6px 18px #302b2840;
+  font-size: 14px;
+}
+.undo-toast span {
+  overflow-wrap: anywhere;
+}
+.undo-toast button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 4px;
+}
+.undo-toast .undo-action {
+  padding: 4px 14px;
+  background: var(--edition-card);
+  color: var(--edition-ink);
+  font-weight: 600;
+}
+.undo-toast .undo-action:hover:not(:disabled) {
+  background: var(--edition-wash);
+}
+.undo-toast .undo-dismiss {
+  width: 40px;
+  padding: 0;
+  background: transparent;
+  color: var(--edition-card);
+  font-size: 20px;
+}
+.undo-toast .undo-dismiss:hover {
+  background: #fffcf722;
+}
+.undo-toast :focus-visible {
+  outline: 3px solid var(--edition-wash);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .undo-toast {
+    animation: undo-rise 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes undo-rise {
+  from {
+    transform: translateY(12px);
+  }
+}

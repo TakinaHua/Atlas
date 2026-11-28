@@ -317,7 +317,7 @@ export default function JourneyStudio({
             </button>
           ) : (
             <button
-              className="secondary studio-danger"
+              className="secondary studio-danger studio-trip-delete"
               disabled={busy}
               onClick={deleteTrip}
             >
@@ -331,18 +331,35 @@ export default function JourneyStudio({
           Sample itinerary. Choose “Add to my trips” to keep your edits.
         </p>
       )}
-      <nav className="studio-mobile-nav" aria-label="Journey Studio views">
-        {(['itinerary', 'map', 'saved'] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={panel === item}
-            onClick={() => showPanel(item)}
-          >
-            {{ itinerary: 'Itinerary', map: 'Map', saved: 'Saved places' }[item]}
-          </button>
-        ))}
-      </nav>
+      <div className="studio-mobile-bar">
+        <nav className="studio-mobile-nav" aria-label="Journey Studio views">
+          {(['itinerary', 'map', 'saved'] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={panel === item}
+              onClick={() => showPanel(item)}
+            >
+              {{ itinerary: 'Itinerary', map: 'Map', saved: 'Saved places' }[item]}
+            </button>
+          ))}
+        </nav>
+        {panel === 'itinerary' && trip.days.length > 1 && (
+          <nav className="studio-day-strip" aria-label="Choose a day">
+            {trip.days.map((current, index) => (
+              <button
+                key={current.date}
+                type="button"
+                aria-current={current.date === date ? 'date' : undefined}
+                onClick={() => goToDay(current.date)}
+              >
+                Day {index + 1}
+                <span>{displayDate(current.date, false, 'short')}</span>
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
       <div className="studio-workspace" data-panel={panel}>
         <section className="studio-itinerary" id="edition-list">
           <div
@@ -380,7 +397,7 @@ export default function JourneyStudio({
                   aria-labelledby={`studio-day-${current.date}`}
                 >
                   <header>
-                    <h3 id={`studio-day-${current.date}`}>
+                    <h2 id={`studio-day-${current.date}`}>
                       <button
                         type="button"
                         aria-current={active ? 'date' : undefined}
@@ -389,7 +406,7 @@ export default function JourneyStudio({
                       >
                         Day {index + 1}
                       </button>
-                    </h3>
+                    </h2>
                     <time dateTime={current.date}>
                       {displayDate(current.date, false, 'short')}
                     </time>
@@ -535,7 +552,7 @@ export default function JourneyStudio({
                         />
                         {
                           {
-                            day: 'Follow leftmost day',
+                            day: 'Current day',
                             all: 'All days',
                             custom: 'Choose days',
                             saved: 'Saved places',
@@ -585,7 +602,9 @@ export default function JourneyStudio({
                 });
               }}
             >
-              Route for day {dayIndex + 1}
+              {mapsCurrentDay && routeState.route
+                ? `Day ${dayIndex + 1} route · ${(routeState.route.distanceMeters / 1609.344).toFixed(1)} mi · ${Math.ceil(routeState.route.durationSeconds / 60)} min`
+                : `Route for day ${dayIndex + 1}`}
             </a>
             <span>
               {visibleStops.length} {visibleStops.length === 1 ? 'pin' : 'pins'}

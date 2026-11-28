@@ -153,16 +153,23 @@ test('create, edit, reorder, day navigation, persistence, mobile, and delete', a
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);
-  page.on('dialog', (dialog) => dialog.accept());
-  const firstStop = page
-    .locator('.studio-day[data-active=true] .studio-stops > li')
-    .first();
+  const activeStops = page.locator('.studio-day[data-active=true] .studio-stops > li');
+  const firstStop = activeStops.first();
+  const firstName = await firstStop.locator('.stop-title strong').innerText();
   await firstStop.getByRole('button', { name: /More actions for/ }).click();
   await firstStop.getByRole('button', { name: 'Remove' }).click();
-  await expect(
-    page.locator('.studio-day[data-active=true] .studio-stops > li'),
-  ).toHaveCount(1);
+  await expect(activeStops).toHaveCount(1);
+  // Removal is immediate and reversible from the toast.
+  await page.locator('.undo-toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(activeStops).toHaveCount(2);
+  await expect(activeStops.first()).toContainText(firstName);
+  await activeStops.first().getByRole('button', { name: /More actions for/ }).click();
+  await activeStops.first().getByRole('button', { name: 'Remove' }).click();
+  await expect(activeStops).toHaveCount(1);
   await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
+  const confirm = page.getByRole('dialog');
+  await expect(confirm).toContainText('1 planned stop');
+  await confirm.getByRole('button', { name: 'Delete trip', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'My trips' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -236,19 +243,25 @@ test('dashboard delete can be canceled and persists without removing other trips
   await page.getByRole('button', { name: 'Next destination' }).click();
   await page.getByRole('button', { name: 'Preview the coastal itinerary' }).click();
   await page.getByRole('button', { name: 'Add to my trips' }).click();
+  await expect(page.getByRole('button', { name: 'Delete trip', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'My trips', exact: true }).click();
   const remove = page.getByRole('button', {
     name: 'Delete Pittsburgh weekend',
     exact: true,
   });
-  page.once('dialog', (dialog) => dialog.dismiss());
   await remove.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.trip-card')).toHaveCount(2);
-  page.once('dialog', (dialog) => dialog.accept());
   await remove.click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Delete trip', exact: true })
+    .click();
   await expect(page.locator('.trip-card')).toHaveCount(1);
+  // With saved trips, a fresh visit opens on the trip board instead of the cover.
   await page.reload();
-  await page.getByRole('button', { name: 'My trips', exact: true }).click();
+  await expect(page.locator('#trip-board')).toHaveAttribute('data-open', 'true');
   await expect(page.locator('.trip-card')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'A little aloha' })).toBeVisible();
 });
@@ -881,6 +894,8 @@ test('pinboard pages hold four prints and preserve the selected cover', async ({
   await page.route('**/api/itineraries', (route) => route.fulfill({ json: { trips } }));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  // Saved trips open the board first; close it to browse the cover.
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Next destination' }).click();
   await expect(page.getByRole('heading', { name: /along the shore/ })).toBeVisible();
   await page.screenshot({ path: 'test-results/cover.png' });
@@ -994,7 +1009,7 @@ test('Journey Studio shows multiple days, supports dragging, and navigates to da
   ).toBe(true);
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'My trips', exact: true }).click();
+  // Saved trips open the board directly.
   await page.getByRole('button', { name: 'Open itinerary: Sixty days' }).click();
   const visibleDays = () =>
     page.locator('.studio-board').evaluate((board) => {
@@ -1069,7 +1084,7 @@ test('the map follows a scrolled board, settings filter days, and Add day extend
   const trip = await response.json();
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'My trips', exact: true }).click();
+  // Saved trips open the board directly.
   await page.getByRole('button', { name: 'Open itinerary: End of year trip' }).click();
   const pin = page.locator('.map-pin');
   await expect(pin).toHaveAttribute('title', 'Stop 1');

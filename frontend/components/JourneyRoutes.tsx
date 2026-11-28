@@ -9,6 +9,31 @@ export interface JourneyRouteState {
   calculateDayRoute: (mode?: 'driving' | 'demo') => void;
 }
 
+// Downtown Pittsburgh graph bounds (west, south, east, north), padded by the 150 m snap limit.
+const DEMO_BOUNDS = [
+  -80.016 - 0.0018,
+  40.437 - 0.0014,
+  -79.999 + 0.0018,
+  40.447 + 0.0014,
+];
+
+function inDemoArea(day?: Day) {
+  const [west, south, east, north] = DEMO_BOUNDS;
+  return Boolean(
+    day &&
+    day.places.length > 0 &&
+    day.places.every(
+      ({ latitude, longitude }) =>
+        latitude !== null &&
+        longitude !== null &&
+        longitude >= west &&
+        longitude <= east &&
+        latitude >= south &&
+        latitude <= north,
+    ),
+  );
+}
+
 export default function JourneyRoutes({
   day,
   busy,
@@ -26,7 +51,7 @@ export default function JourneyRoutes({
       tabIndex={-1}
       aria-labelledby="studio-route-title"
     >
-      <h3 id="studio-route-title">Route for the day</h3>
+      <h2 id="studio-route-title">Route for the day</h2>
       <button
         disabled={
           busy ||
@@ -66,36 +91,42 @@ export default function JourneyRoutes({
               </li>
             ))}
           </ol>
+          <p className="muted">
+            Follows your stop order. Time excludes visits and live traffic.
+          </p>
           <button className="text-button" onClick={clearRoute}>
             Clear route
           </button>
         </div>
       )}
-      <details className="walking-demo">
-        <summary>Shortest walking path · Pittsburgh demo</summary>
-        <p>
-          This local demonstration uses Atlas’s own Dijkstra algorithm on a small downtown
-          street/path snapshot. Try Gateway and Market Square. It keeps your stop order.
-        </p>
-        <button
-          disabled={
-            busy ||
-            routing !== null ||
-            !day ||
-            day.places.length < 2 ||
-            day.places.some((p) => p.latitude === null || p.longitude === null)
-          }
-          onClick={() => void calculateDayRoute('demo')}
-        >
-          {routing === 'demo' ? 'Calculating walking path…' : 'Find shortest demo path'}
-        </button>
-        <p className="muted">
-          Limited coverage; paths may be disconnected. Stops snap to the nearest node
-          within 150 m. Distance excludes the gap from each stop to its snapped node.
-          Access conditions, crossings, stairs and accessibility are not fully modeled:
-          this is not navigation guidance.
-        </p>
-      </details>
+      {inDemoArea(day) && (
+        <details className="walking-demo">
+          <summary>Shortest walking path · Pittsburgh demo</summary>
+          <p>
+            This local demonstration uses Atlas’s own Dijkstra algorithm on a small
+            downtown street/path snapshot. Try Gateway and Market Square. It keeps your
+            stop order.
+          </p>
+          <button
+            disabled={
+              busy ||
+              routing !== null ||
+              !day ||
+              day.places.length < 2 ||
+              day.places.some((p) => p.latitude === null || p.longitude === null)
+            }
+            onClick={() => void calculateDayRoute('demo')}
+          >
+            {routing === 'demo' ? 'Calculating walking path…' : 'Find shortest demo path'}
+          </button>
+          <p className="muted">
+            Limited coverage; paths may be disconnected. Stops snap to the nearest node
+            within 150 m. Distance excludes the gap from each stop to its snapped node.
+            Access conditions, crossings, stairs and accessibility are not fully modeled:
+            this is not navigation guidance.
+          </p>
+        </details>
+      )}
       {demoRoute && (
         <div role="status" aria-label="Walking demo result">
           <p>
@@ -147,12 +178,8 @@ export default function JourneyRoutes({
           </button>
         </div>
       )}
-      <p className="muted">
-        Driving routes follow your stop order. Estimated driving time excludes visits and
-        live traffic. Locations are sent to the routing provider when you calculate.
-      </p>
-      <p className="muted">
-        Routing by{' '}
+      <p className="muted route-credit">
+        Calculating sends your stop locations to OSRM. Routing by{' '}
         <a href="https://project-osrm.org/" target="_blank" rel="noreferrer">
           OSRM
         </a>{' '}
