@@ -457,3 +457,56 @@ body:has(.edition) :is(.edition, .edition-dialog) .secondary:hover:not(:disabled
     transform: translateY(12px);
   }
 }
+
+/* Date fields read yyyy/mm/dd in every browser language; the button opens the native calendar. */
+.date-field {
+  position: relative;
+  min-width: 0;
+}
+.date-control {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+}
+.date-control input {
+  margin-top: 0;
+  padding-inline-end: 44px;
+}
+.date-picker-button {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  color: var(--edition-muted, #5f6862);
+  cursor: pointer;
+}
+.date-picker-button:hover {
+  color: var(--edition-ink, var(--ink));
+}
+.date-picker-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.date-native-picker {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
